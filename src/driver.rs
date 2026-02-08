@@ -475,12 +475,14 @@ macro_rules! bridgestate_ioprovider_cascade {
             if let Some(ref mut p) = $self.shell_escape_work {
                 bridgestate_ioprovider_try!(p, $($inner)+);
             }
+        }
 
-            // Extra search paths. This has higher priority than bundles but lower than current
-            // working dir to support the use case of overriding broken bundles (see issue #816).
-            for fsio in $self.extra_search_paths.iter_mut() {
-                bridgestate_ioprovider_try!(fsio, $($inner)+);
-            }
+        // Always check search paths (read-only overlays) -- even during format generation.
+        // This allows overlay files (e.g., modern expl3-code.tex) to override bundle files
+        // when the format is being built. Safe because extra_search_paths entries are
+        // created read-only (FilesystemIo with writable=false).
+        for fsio in $self.extra_search_paths.iter_mut() {
+            bridgestate_ioprovider_try!(fsio, $($inner)+);
         }
 
         bridgestate_ioprovider_try!($self.bundle.as_ioprovider_mut(), $($inner)+);
