@@ -22,6 +22,7 @@ use crate::{digest::DigestData, status::StatusBackend};
 /// backends that may not have their own LocalCache.
 pub struct FormatCache {
     bundle_digest: DigestData,
+    overlay_digest: Option<String>,
     formats_base: PathBuf,
 }
 
@@ -30,10 +31,17 @@ impl FormatCache {
     ///
     /// The `bundle_digest` should be the result of the `Bundle::get_digest()`
     /// call for whichever bundle is active. The `formats_base` path should be
-    /// a local cache directory.
-    pub fn new(bundle_digest: DigestData, formats_base: PathBuf) -> FormatCache {
+    /// a local cache directory. The `overlay_digest` is an optional content
+    /// hash of overlay search paths, used to invalidate cached formats when
+    /// overlay contents change.
+    pub fn new(
+        bundle_digest: DigestData,
+        formats_base: PathBuf,
+        overlay_digest: Option<String>,
+    ) -> FormatCache {
         FormatCache {
             bundle_digest,
+            overlay_digest,
             formats_base,
         }
     }
@@ -53,12 +61,23 @@ impl FormatCache {
         };
 
         let mut p = self.formats_base.clone();
-        p.push(format!(
-            "{}-{}-{}.fmt",
-            self.bundle_digest.to_string(),
-            stem,
-            crate::FORMAT_SERIAL
-        ));
+        let filename = if let Some(ref digest) = self.overlay_digest {
+            format!(
+                "{}-{}-{}-{}.fmt",
+                self.bundle_digest.to_string(),
+                stem,
+                crate::FORMAT_SERIAL,
+                digest
+            )
+        } else {
+            format!(
+                "{}-{}-{}.fmt",
+                self.bundle_digest.to_string(),
+                stem,
+                crate::FORMAT_SERIAL
+            )
+        };
+        p.push(filename);
         Ok(p)
     }
 }

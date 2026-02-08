@@ -29,6 +29,7 @@ const HELPMSG: &str = r#"Available unstable options:
     -Z shell-escape-cwd=<path>  Working directory to use for \write18. Use $(pwd) for same behaviour as
                                     most other engines (e.g. for relative paths in \inputminted).
                                     Implies -Z shell-escape
+    -Z overlay-digest=<hex>     Content hash of overlay search paths for format cache invalidation
     -Z deterministic-mode       Force a deterministic build environment. Note that setting
                                     `SOURCE_DATE_EPOCH` is usually sufficient for reproducible builds,
                                     and this option makes some extra functionality trade-offs.
@@ -46,6 +47,7 @@ pub enum UnstableArg {
     SearchPath(PathBuf),
     ShellEscapeEnabled,
     ShellEscapeCwd(String),
+    OverlayDigest(String),
     DeterministicModeEnabled,
 }
 
@@ -103,6 +105,10 @@ impl FromStr for UnstableArg {
                 require_value("path").map(|s| UnstableArg::ShellEscapeCwd(s.to_string()))
             }
 
+            "overlay-digest" => {
+                require_value("hex").map(|s| UnstableArg::OverlayDigest(s.to_string()))
+            }
+
             "deterministic-mode" => require_no_value(value, UnstableArg::DeterministicModeEnabled),
 
             _ => Err(format!("Unknown unstable option '{arg}'").into()),
@@ -118,6 +124,7 @@ pub struct UnstableOptions {
     pub min_crossrefs: Option<u32>,
     pub extra_search_paths: Vec<PathBuf>,
     pub shell_escape_cwd: Option<String>,
+    pub overlay_digest: Option<String>,
 
     /// Ensure a deterministic build environment.
     ///
@@ -152,6 +159,7 @@ impl UnstableOptions {
                     opts.shell_escape_cwd = Some(p);
                     opts.shell_escape = true;
                 }
+                OverlayDigest(d) => opts.overlay_digest = Some(d),
                 DeterministicModeEnabled => opts.deterministic_mode = true,
             }
         }

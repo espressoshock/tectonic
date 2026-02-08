@@ -1209,7 +1209,11 @@ impl ProcessingSessionBuilder {
         let format_cache_path = self
             .format_cache_path
             .unwrap_or_else(|| filesystem_root.clone());
-        let format_cache = FormatCache::new(bundle.get_digest(status)?, format_cache_path);
+        let format_cache = FormatCache::new(
+            bundle.get_digest(status)?,
+            format_cache_path,
+            self.unstables.overlay_digest.clone(),
+        );
 
         let genuine_stdout = if self.print_stdout {
             Some(GenuineStdoutIo::new())
